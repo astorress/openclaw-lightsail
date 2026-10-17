@@ -1,0 +1,24 @@
+services:
+  openclaw_agent:
+    container_name: 'OpenClawAgent'
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: img-openclaw
+    volumes:
+      - ..:/app
+      - openclaw-bashhistory:/commandhistory
+      - ~/.ssh-openclaw:/home/openclaw/.ssh
+    env_file:
+      - ../.envs/aws.env
+      - ../.envs/sls.env
+      - ../.envs/config.env
+    working_dir: /app
+    restart: unless-stopped
+    command:
+      - /bin/sh
+      - -c
+      - sleep infinity
+
+volumes:
+  openclaw-bashhistory:

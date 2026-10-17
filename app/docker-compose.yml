@@ -1,0 +1,34 @@
+# Runs on the Lightsail instance from the release folder, with the .env rendered by deploy.
+# - No published ports: `network_mode: host` plus the gateway bound to loopback (set by
+#   `lightsail.sh deploy`) keeps the gateway and the Control UI on 127.0.0.1:18789 (`npm run tunnel`).
+#   Never change `gateway.bind` to `lan`.
+# - Keep the image's default ENTRYPOINT.
+# - The container runs as `node` (uid 1000): the data folders on the host must belong to it
+#   (`user-data.sh` creates them).
+# - ./skills is mounted read-only at /opt/skills; `lightsail.sh deploy` registers it in
+#   `skills.load.extraDirs` (see skills/README.md).
+name: openclaw
+
+services:
+  gateway:
+    build:
+      context: .
+      args:
+        OPENCLAW_IMAGE_TAG: ${OPENCLAW_IMAGE_TAG:-2026.9.3}
+        EXTRA_APT_PACKAGES: ${EXTRA_APT_PACKAGES:-git jq curl unzip}
+    image: openclaw-agent:${OPENCLAW_IMAGE_TAG:-2026.9.3}
+    container_name: openclaw
+    restart: unless-stopped
+    init: true
+    network_mode: host
+    env_file: .env
+    cap_drop:
+      - NET_RAW
+      - NET_ADMIN
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - ${OPENCLAW_DATA_DIR:-/opt/openclaw/data}:/home/node/.openclaw
+      - ${OPENCLAW_AUTH_DIR:-/opt/openclaw/auth}:/home/node/.config/openclaw
+      - ./skills:/opt/skills:ro
+    command: ['node', 'openclaw.mjs', 'gateway', '--port', '18789']
