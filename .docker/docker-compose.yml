@@ -1,3 +1,5 @@
+name: openclaw-lightsail
+
 services:
   openclaw_agent:
     container_name: 'OpenClawAgent'
